@@ -11,7 +11,14 @@ npm run build      # comprueba tipos y genera dist/
 npm run preview    # sirve dist/ en local
 ```
 
-Para publicar, sube el contenido de `dist/` al hosting. Las rutas son relativas, así que funciona en la
+### GitHub Pages
+
+`npm run deploy` compila y sube la web a la rama `gh-pages`. En Settings → Pages, la fuente debe ser
+esa rama y la carpeta `/ (root)`. La rama `main` contiene el código sin compilar y no se puede publicar tal cual.
+
+### Otro hosting
+
+Sube el contenido de `dist/`. Las rutas son relativas, así que funciona en la
 raíz o en una subcarpeta. Hace falta un servidor: `dist/index.html` no funciona abierto con doble clic.
 
 ## Antes de publicar
