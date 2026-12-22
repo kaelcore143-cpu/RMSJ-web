@@ -23,7 +23,7 @@ raíz o en una subcarpeta. Hace falta un servidor: `dist/index.html` no funciona
 
 ## Antes de publicar
 
-- Confirma el correo en `src/data/site.ts`. `hola@rmsj.studio` ya figuraba como provisional en el sitio anterior.
+- El correo de contacto se cambia en `src/data/site.ts`.
 - La demostración de "Proyectos" usa datos de ejemplo y así se indica en la página.
   Acompáñala con proyectos reales cuando los haya.
 

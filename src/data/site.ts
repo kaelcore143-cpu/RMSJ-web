@@ -1,7 +1,6 @@
 /** Textos y datos del sitio. Edita aquí el contenido sin tocar los componentes. */
 
-/** PENDIENTE: el correo venía como provisional en el sitio anterior. Confírmalo antes de publicar. */
-export const EMAIL = 'hola@rmsj.studio'
+export const EMAIL = 'rmsj.studio@gmail.com'
 export const MAILTO = `mailto:${EMAIL}?subject=${encodeURIComponent('Proyecto con RMSJ Studio')}`
 
 export const NAV = [
