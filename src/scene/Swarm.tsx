@@ -6,13 +6,15 @@ import {
 } from 'three'
 import { director, stageAt } from './director'
 import {
-  buildIndex, COUNT, DISTANCE, flapWeight, gearbox, gull, KEYS, poseGearbox, scatterIntro, VERTS,
+  barHeight, buildIndex, COUNT, crm, DISTANCE, exploded, flapWeight, gull, isNode, KEYS, scatterIntro, sheet, software, VERTS,
   type Formation, type Key,
 } from './formations'
 
 const { damp, lerp, clamp, degToRad } = MathUtils
 const STAGGER = 0.45
 const FOV = 30
+/** Segundos que dura la transformación al saltar entre secciones. */
+const JUMP_TIME = 1.7
 const VIEW_H = 2 * DISTANCE * Math.tan(degToRad(FOV / 2))
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
@@ -56,10 +58,11 @@ function frameFor(key: Key, w: number, h: number) {
 }
 
 export function Swarm() {
-  const { size, invalidate } = useThree()
+  const { size, invalidate, gl } = useThree()
   const camera = useThree((s) => s.camera) as PerspectiveCamera
   const state = useRef({
-    stage: stageAt(window.scrollY), px: 0, py: 0, tx: 0, ty: 0, touch: true, burst: 0, carrier: 0,
+    stage: stageAt(window.scrollY), px: 0, py: 0, tx: 0, ty: 0, touch: true, burst: 0, fading: false,
+    jump: null as { from: number; to: number; t: number } | null,
     glow: new Float32Array(COUNT).fill(1),
   })
 
@@ -109,29 +112,54 @@ export function Swarm() {
 
     // --- posición en la secuencia
     const target = stageAt(window.scrollY)
-    if (still) s.stage = Math.round(target)
-    else if (Math.abs(target - s.stage) > 2.2) s.stage = target
-    else s.stage = damp(s.stage, target, 7, dt)
+    const nearest = Math.round(s.stage)
+    if (still) {
+      // Movimiento reducido: fundido suave entre formaciones, sin desplazamientos.
+      if (Math.round(target) !== s.stage && !s.fading) {
+        s.fading = true
+        const el = gl.domElement
+        el.style.setProperty('transition', 'opacity 0.35s ease', 'important')
+        el.style.opacity = '0'
+        setTimeout(() => {
+          s.stage = Math.round(stageAt(window.scrollY))
+          s.fading = false
+          el.style.opacity = '1'
+          invalidate()
+        }, 360)
+      }
+    } else if (s.jump) {
+      s.jump.t += dt / JUMP_TIME
+      if (s.jump.t >= 1) { s.stage = s.jump.to; s.jump = null }
+    } else if (Math.abs(target - s.stage) > 1.3) {
+      // Salto largo (menú): termina la forma en curso y se transforma directamente en el destino.
+      if (Math.abs(s.stage - nearest) < 0.002) s.jump = { from: nearest, to: Math.round(target), t: 0 }
+      else s.stage += clamp(nearest - s.stage, -2.5 * dt, 2.5 * dt)
+    } else {
+      // Velocidad limitada: por rápido que sea el scroll, la transformación siempre se ve.
+      s.stage += clamp(damp(s.stage, target, 5, dt) - s.stage, -1.3 * dt, 1.3 * dt)
+    }
 
     let from: Formation
     let to: Formation
     let mix: number
-    const k0 = clamp(Math.floor(s.stage + 1e-4), 0, KEYS.length - 1)
-    const k1 = Math.min(k0 + 1, KEYS.length - 1)
-    const frac = clamp(s.stage - k0, 0, 1)
+    const k0 = s.jump?.from ?? clamp(Math.floor(s.stage + 1e-4), 0, KEYS.length - 1)
+    const k1 = s.jump?.to ?? Math.min(k0 + 1, KEYS.length - 1)
+    const frac = s.jump ? s.jump.t : clamp(s.stage - k0, 0, 1)
     if (director.intro < 1 && !still) {
       from = scatterIntro; to = KEYS[0].form; mix = director.intro
     } else {
       from = KEYS[k0].form; to = KEYS[k1].form; mix = frac
     }
 
-    const gearWeight = (from === gearbox ? 1 - mix : 0) + (to === gearbox ? mix : 0)
-    if (gearWeight > 0) {
-      // Solo avanza con la formación completa; así no hay saltos al deshacerse.
-      if (gearWeight > 0.999 && !still) s.carrier += dt * 0.22
-      poseGearbox(gearbox, s.carrier)
-    }
-    const gullWeight = (from === gull ? 1 - mix : 0) + (to === gull ? mix : 0)
+    /** Presencia 0..1 de una formación: cada una tiene su propio movimiento continuo. */
+    const weight = (f: Formation) => (still ? 0 : (from === f ? 1 - mix : 0) + (to === f ? mix : 0))
+    const gullWeight = weight(gull)
+    const wSoft = weight(software)
+    const wCrm = weight(crm)
+    const wSheet = weight(sheet)
+    const wExpl = weight(exploded)
+    const wLoose = still ? 0 : Math.max(0, 1 - gullWeight - wSoft - wCrm - wSheet - wExpl)
+    const scan = ((time * 0.28) % 1) * 12 - 6
 
     // --- cámara
     const ease01 = MathUtils.smoothstep(frac, 0, 1)
@@ -142,7 +170,7 @@ export function Swarm() {
       s.px = damp(s.px, s.tx, 4, dt)
       s.py = damp(s.py, s.ty, 4, dt)
     }
-    const yaw = degToRad(lerp(KEYS[k0].yaw, KEYS[k1].yaw, ease01) + s.px * 13)
+    const yaw = degToRad(lerp(KEYS[k0].yaw, KEYS[k1].yaw, ease01) + s.px * 13 + Math.sin(time * 0.45) * 8 * (wSoft + wCrm))
     const pitch = degToRad(lerp(KEYS[k0].pitch, KEYS[k1].pitch, ease01) - s.py * 8)
     camera.position.set(
       Math.sin(yaw) * Math.cos(pitch) * DISTANCE, Math.sin(pitch) * DISTANCE, Math.cos(yaw) * Math.cos(pitch) * DISTANCE,
@@ -180,6 +208,40 @@ export function Swarm() {
       t.q.fromArray(from.quat, i * 4).slerp(t.q2.fromArray(to.quat, i * 4), e)
       if (arc > 0.001) t.q.premultiply(t.spin.setFromAxisAngle(tr.axis, arc * tr.turn))
 
+      // --- vida propia de cada formación
+      let scale = 1
+      let grow = 1
+      let shine = 0
+      if (director.intro < 1 && !still) scale = MathUtils.smoothstep(director.intro * 4 - tr.delay * 2.4, 0, 1)
+      if (wLoose > 0.001) {
+        t.p.x += Math.sin(time * 0.6 + i) * 0.18 * wLoose
+        t.p.y += Math.cos(time * 0.5 + i * 1.7) * 0.22 * wLoose
+        t.q.premultiply(t.spin.setFromAxisAngle(tr.axis, Math.sin(time * 0.4 + i * 2.1) * 0.6 * wLoose))
+      }
+      if (wSoft > 0.001) {
+        // Las capas respiran y una onda recorre los módulos; la gráfica se actualiza.
+        t.p.z += (Math.sin(time * 0.9 - software.tag[i] * 1.3) * 0.2 + Math.sin(time * 1.8 + t.p.x * 1.2 + t.p.y * 0.9) * 0.06) * wSoft
+        if (barHeight[i]) {
+          grow = 1 - wSoft * (0.3 + 0.3 * Math.sin(time * 1.5 + software.pos[i3] * 2.4))
+          t.p.y -= ((1 - grow) * barHeight[i]) / 2
+        }
+      }
+      if (wCrm > 0.001) {
+        // Un pulso sale del centro y recorre los enlaces hasta cada registro.
+        const d = Math.hypot(crm.pos[i3], crm.pos[i3 + 1])
+        const beat = Math.max(0, Math.sin(time * 2.4 - d * 1.5)) ** 5 * wCrm
+        if (isNode[i]) scale *= 1 + beat * 0.32
+        shine += beat * 0.9
+      }
+      if (wSheet > 0.001) {
+        // Una línea de lectura barre el plano y levanta las piezas a su paso.
+        const near = Math.exp(-((sheet.pos[i3] - scan) ** 2) * 2.2) * wSheet
+        t.p.z += near * 0.9
+        scale *= 1 + near * 0.18
+        shine += near * 0.5
+      }
+      if (wExpl > 0.001) t.p.multiplyScalar(1 + Math.sin(time * 1.2) * 0.05 * wExpl)
+
       if (s.burst > 0.001) {
         t.p.multiplyScalar(1 + s.burst * 0.16).addScaledVector(tr.drift, s.burst * 0.28)
         t.q.premultiply(t.spin.setFromAxisAngle(tr.axis, s.burst * 0.35 * tr.turn))
@@ -202,7 +264,9 @@ export function Swarm() {
         const n = i * VERTS + v
         const o = n * 3
         t.v.set(
-          lerp(from.local[o], to.local[o], e), lerp(from.local[o + 1], to.local[o + 1], e), lerp(from.local[o + 2], to.local[o + 2], e),
+          lerp(from.local[o], to.local[o], e) * scale,
+          lerp(from.local[o + 1], to.local[o + 1], e) * scale * grow,
+          lerp(from.local[o + 2], to.local[o + 2], e) * scale,
         ).applyQuaternion(t.q).add(t.p)
         if (flap !== 0 && flapWeight[n] !== 0) {
           // Aleteo a lo largo del rayo de cámara: cambia el volumen, no la silueta.
@@ -216,7 +280,7 @@ export function Swarm() {
         C[o + 2] = lerp(from.color[o + 2], to.color[o + 2], e) * g
         M[o] = lerp(from.mat[i3], to.mat[i3], e)
         M[o + 1] = lerp(from.mat[i3 + 1], to.mat[i3 + 1], e)
-        M[o + 2] = lerp(from.mat[i3 + 2], to.mat[i3 + 2], e) * lift
+        M[o + 2] = lerp(from.mat[i3 + 2], to.mat[i3 + 2], e) * lift + shine
       }
     }
     position.needsUpdate = color.needsUpdate = mat.needsUpdate = true

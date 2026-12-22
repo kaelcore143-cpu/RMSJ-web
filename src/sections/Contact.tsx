@@ -7,7 +7,7 @@ export function Contact() {
   const open = () => setBurst(0.4)
   const close = () => setBurst(0)
   return (
-    <section className="contact" id="contacto" data-key="9" data-scene>
+    <section className="contact" id="contacto" data-key="8" data-scene>
       <img className="gull-still" src="./brand/gull.webp" alt="" width="900" height="900" loading="lazy" />
       <div className="contact-body">
         <h2 data-reveal>Hagamos que funcione.</h2>
@@ -20,7 +20,7 @@ export function Contact() {
       <footer className="footer">
         <p>© {new Date().getFullYear()} RMSJ Studio</p>
         <nav aria-label="Pie de página">{NAV.map((n) => <a key={n.href} href={n.href}>{n.label}</a>)}</nav>
-        <p>Software, ingeniería y automatización</p>
+        <p>Software a medida y sistemas CRM</p>
       </footer>
     </section>
   )

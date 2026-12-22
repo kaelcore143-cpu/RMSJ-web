@@ -33,8 +33,8 @@ export function Hero() {
         </h1>
         <div className="hero-foot">
           <p>
-            Diseñamos y desarrollamos soluciones que conectan software, procesos e ingeniería:
-            desde plataformas CRM hasta electromecánica y automatización.
+            Diseñamos y desarrollamos software a medida y sistemas CRM para organizar clientes,
+            tareas y procesos.
           </p>
           <div className="hero-actions">
             <a className="btn" href="#contacto">Iniciar un proyecto</a>
@@ -43,7 +43,7 @@ export function Hero() {
         </div>
       </section>
       <section className="statement" data-key="1" data-scene>
-        <p data-reveal>La gaviota está hecha de 73 piezas. Con las mismas 73 construimos todo lo que sigue.</p>
+        <p data-reveal>La gaviota está hecha de 73 piezas. Con las mismas 73 se forma todo lo que sigue.</p>
       </section>
     </>
   )

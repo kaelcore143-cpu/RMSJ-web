@@ -8,7 +8,7 @@ function Parts({ parts }: { parts: Capability['parts'] }) {
   return (
     <ul className="parts" onPointerLeave={() => setTag(pinned)}>
       {parts.map((p, i) => (
-        <li key={p.label}>
+        <li key={p.label} data-rise>
           <button
             type="button"
             aria-pressed={pinned === i}
@@ -37,7 +37,7 @@ export function Capabilities() {
           <div className="cap-view">
             <div className="cap-text">
               <h2 data-reveal>{c.title}</h2>
-              <p>{c.text}</p>
+              <p data-rise>{c.text}</p>
               <Parts parts={c.parts} />
             </div>
           </div>

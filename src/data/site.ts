@@ -45,29 +45,18 @@ export const CAPABILITIES: Capability[] = [
       { label: 'Flujos', note: 'El paso de una etapa a otra' },
     ],
   },
-  {
-    key: 4,
-    title: 'Electromecánica y automatización',
-    text: 'Soluciones que integran componentes eléctricos, mecánicos y control para responder a retos técnicos concretos.',
-    side: 'left',
-    parts: [
-      { label: 'Eje de entrada', note: 'Piñón solar de 12 dientes' },
-      { label: 'Satélites', note: 'Tres ruedas de 9 dientes' },
-      { label: 'Corona', note: 'Dentado interior de 30, fija' },
-    ],
-  },
 ]
 
 export const PROCESS = [
-  { key: 5, title: 'Entender', text: 'Analizamos el contexto, los objetivos y las limitaciones del proyecto.' },
-  { key: 6, title: 'Diseñar', text: 'Definimos la arquitectura, los componentes y el camino técnico.' },
-  { key: 7, title: 'Desarrollar', text: 'Construimos por etapas, priorizando claridad, calidad y funcionalidad.' },
-  { key: 8, title: 'Desplegar', text: 'Probamos, ajustamos y dejamos una solución preparada para evolucionar.' },
+  { key: 4, title: 'Entender', text: 'Analizamos el contexto, los objetivos y las limitaciones del proyecto.' },
+  { key: 5, title: 'Diseñar', text: 'Definimos la arquitectura, los componentes y el camino técnico.' },
+  { key: 6, title: 'Desarrollar', text: 'Construimos por etapas, priorizando claridad, calidad y funcionalidad.' },
+  { key: 7, title: 'Desplegar', text: 'Probamos, ajustamos y dejamos una solución preparada para evolucionar.' },
 ]
 
 export const VALUES = [
   { title: 'Precisión', text: 'Cada decisión tiene una razón.' },
-  { title: 'Integración', text: 'Software y hardware en contexto.' },
+  { title: 'Integración', text: 'Herramientas que trabajan juntas.' },
   { title: 'Funcionalidad', text: 'Diseño al servicio del uso.' },
   { title: 'Evolución', text: 'Sistemas listos para crecer.' },
 ]

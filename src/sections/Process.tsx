@@ -7,7 +7,7 @@ export function Process() {
         <article className="step" key={p.key} data-key={p.key}>
           <div className="step-view">
             <h2><span className="step-n">{i + 1}</span><span data-reveal>{p.title}</span></h2>
-            <p>{p.text}</p>
+            <p data-rise>{p.text}</p>
           </div>
         </article>
       ))}

@@ -4,7 +4,7 @@ import raw from '../data/gull.json'
 /**
  * Cada pieza es un prisma con la misma topología: dos bordes (A y B) de 7 puntos,
  * delante y detrás. Al compartir topología, una faceta de la gaviota puede
- * convertirse en un panel, un nodo o un diente de engranaje sin cambiar de malla.
+ * convertirse en un panel o en un nodo sin cambiar de malla.
  *
  * Orden de vértices: frente A 0-6 · frente B 7-13 · dorso A 14-20 · dorso B 21-27
  */
@@ -81,21 +81,6 @@ function ngon(sides: 6 | 12, r: number, depth: number): Shape {
       return [p[0] + (q[0] - p[0]) * (u - k), sign * (p[1] + (q[1] - p[1]) * (u - k))]
     })
   return { a: half(1), b: half(-1), depth }
-}
-
-/** Sector de engranaje con un diente. `inner` = dentado interior (corona). */
-function tooth(z: number, module: number, bore: number, depth: number, inner = false): Shape {
-  const pitch = (2 * Math.PI) / z
-  const R = (module * z) / 2
-  const frac = [-0.5, -0.29, -0.13, 0, 0.13, 0.29, 0.5]
-  const high = [0, 0, 1, 1, 1, 0, 0]
-  const sign = inner ? -1 : 1
-  const at = (r: number, k: number): P2 => [r * Math.cos(k * pitch), r * Math.sin(k * pitch)]
-  return {
-    a: frac.map((k, i) => at(R + sign * module * (high[i] ? 0.92 : -1.12), k)),
-    b: frac.map((k) => at(bore, k)),
-    depth,
-  }
 }
 
 // ---------------------------------------------------------------- gaviota
@@ -241,6 +226,9 @@ function buildScatter(seed: number, spread: [number, number, number], hole = 0.3
 
 // ---------------------------------------------------------------- software: tres capas
 
+/** Altura de las barras de la gráfica (0 en el resto): se animan creciendo desde la base. */
+export const barHeight = new Float32Array(COUNT)
+
 function buildSoftware(): Formation {
   const f = blank()
   const W = 52
@@ -258,6 +246,7 @@ function buildSoftware(): Formation {
   ui.push([10, 0, 15, 8], [25, 0, 27, 8])
   byGroup('body').forEach((i, k) => {
     const hot = k === 0 || k === 16
+    if (k >= 9 && k < 17) barHeight[i] = (ui[k][3] - 0.7) / 10
     place(i, ui[k], 1.7, 0.1, { color: hot ? BRAND.flame : k >= 1 && k < 6 ? '#b9b4b5' : BRAND.white, rough: 0.6, metal: 0, glow: hot ? 0.6 : 0.12 }, 0)
   })
 
@@ -278,11 +267,16 @@ function buildSoftware(): Formation {
 
 // ---------------------------------------------------------------- CRM: red de relaciones
 
+/** 1 = registro o área, 0 = enlace. */
+export const isNode = new Uint8Array(COUNT)
+
 function buildCrm(): Formation {
   const f = blank()
   const order = byGroup('body', 'beak', 'spark', 'near', 'far', 'wave', 'eye')
   let n = 0
   const next = () => order[n++]
+  const NODES = 1 + 4 + 32
+  order.slice(0, NODES).forEach((i) => { isNode[i] = 1 })
   const xAxis = new Vector3(1, 0, 0)
 
   const hub = new Vector3(0, 0, 0.3)
@@ -311,79 +305,6 @@ function buildCrm(): Formation {
     put(f, next(), rect(dir.length(), w, w), a.clone().add(b).multiplyScalar(0.5).toArray(), { color: BRAND.crimson, rough: 0.4, metal: 0.3, glow: 0.8 }, k, q)
   }
   return f
-}
-
-// ---------------------------------------------------------------- reductor planetario
-
-/** Dientes: solar 12, satélites 9, corona 30 → 12 + 2·9 = 30 y (12+30)/3 es entero. */
-const Z = { sun: 12, planet: 9, ring: 30 }
-const MODULE = 0.172
-const TAU = Math.PI * 2
-const ORBIT = (MODULE * (Z.sun + Z.planet)) / 2
-export const GEAR_RATIO = 1 + Z.ring / Z.sun
-
-interface GearSlot { kind: 'sun' | 'planet' | 'ring' | 'shaft'; planet: number; tooth: number }
-const gearSlots: GearSlot[] = new Array(COUNT)
-
-function buildGearbox(): Formation {
-  const f = blank()
-  const order = byGroup('body', 'beak', 'near', 'spark', 'far', 'wave', 'eye')
-  let n = 0
-  const add = (slot: GearSlot, shape: Shape, look: Look, tag: number) => {
-    const i = order[n++]
-    gearSlots[i] = slot
-    put(f, i, shape, [0, 0, 0], look, tag)
-  }
-  for (let p = 0; p < 3; p++)
-    for (let t = 0; t < Z.planet; t++)
-      add({ kind: 'planet', planet: p, tooth: t }, tooth(Z.planet, MODULE, 0.3, 0.6), { color: BRAND.white, rough: 0.4, metal: 0.1, glow: 0.12 }, 1)
-  for (let t = 0; t < Z.sun; t++)
-    add({ kind: 'sun', planet: 0, tooth: t }, tooth(Z.sun, MODULE, 0.32, 1), { color: BRAND.flame, rough: 0.28, metal: 0.4, glow: 0.45 }, 0)
-  for (let t = 0; t < Z.ring; t++)
-    add({ kind: 'ring', planet: 0, tooth: t }, tooth(Z.ring, MODULE, 3.12, 0.85, true), { color: t % 5 ? BRAND.crimson : BRAND.scarlet, rough: 0.34, metal: 0.55, glow: 0.3 }, 2)
-  add({ kind: 'shaft', planet: -1, tooth: 0 }, ngon(12, 0.3, 3.4), { color: '#d8d2d2', rough: 0.22, metal: 0.85, glow: 0.12 }, 0)
-  for (let p = 0; p < 3; p++)
-    add({ kind: 'shaft', planet: p, tooth: 0 }, ngon(12, 0.27, 1.3), { color: '#8d8788', rough: 0.25, metal: 0.85, glow: 0.12 }, 1)
-  poseGearbox(f, 0)
-  return f
-}
-
-const wrap = (a: number, period: number) => a - period * Math.round(a / period)
-
-/**
- * Coloca el tren de engranajes para un giro dado del portasatélites.
- * El giro de cada rueda se deduce del engrane, no se anima por separado; se
- * reduce al periodo de simetría para que entrar y salir de la formación sea limpio.
- */
-export function poseGearbox(f: Formation, carrier: number) {
-  const base = wrap(carrier, TAU / 3)
-  const planetSpin = (phi: number) => phi * (1 - Z.ring / Z.planet) - Math.PI / Z.planet
-  const sunSpin = wrap(base + ((base + Math.PI - planetSpin(base)) * Z.planet - Math.PI) / Z.sun, TAU / Z.sun)
-  for (let i = 0; i < COUNT; i++) {
-    const s = gearSlots[i]
-    let x = 0
-    let y = 0
-    let a = 0
-    let z = 0
-    if (s.kind === 'planet' || (s.kind === 'shaft' && s.planet >= 0)) {
-      const phi = base + (s.planet * TAU) / 3
-      x = Math.cos(phi) * ORBIT
-      y = Math.sin(phi) * ORBIT
-      a = s.kind === 'planet' ? wrap(planetSpin(phi), TAU / Z.planet) + (s.tooth * TAU) / Z.planet : 0
-      if (s.kind === 'shaft') z = -0.2
-    } else if (s.kind === 'sun') {
-      a = sunSpin + (s.tooth * TAU) / Z.sun
-    } else if (s.kind === 'ring') {
-      a = (s.tooth * TAU) / Z.ring
-    } else {
-      z = 0.9
-    }
-    f.pos[i * 3] = x
-    f.pos[i * 3 + 1] = y
-    f.pos[i * 3 + 2] = z
-    f.quat[i * 4 + 2] = Math.sin(a / 2)
-    f.quat[i * 4 + 3] = Math.cos(a / 2)
-  }
 }
 
 // ---------------------------------------------------------------- proceso
@@ -445,11 +366,10 @@ function buildExploded(): Formation {
 export const scatterIntro = buildScatter(11, [7.5, 4.6, 5])
 const statement = buildScatter(29, [7.4, 4.5, 1.6], 0.74)
 const discovery = buildScatter(53, [4.6, 2.5, 3])
-const software = buildSoftware()
-const crm = buildCrm()
-export const gearbox = buildGearbox()
-const sheet = buildSheet()
-const exploded = buildExploded()
+export const software = buildSoftware()
+export const crm = buildCrm()
+export const sheet = buildSheet()
+export const exploded = buildExploded()
 
 // ---------------------------------------------------------------- secuencia y cámara
 
@@ -472,9 +392,8 @@ const TOP: Region = { x: 0, y: 0.4, w: 0.94, h: 0.5 }
 export const KEYS: Key[] = [
   { form: gull, yaw: 0, pitch: 0, size: [6, 5.85], wide: { x: 0.36, y: -0.01, w: 0.66, h: 0.86 }, tall: { x: 0, y: 0.44, w: 0.9, h: 0.4 } },
   { form: statement, yaw: 8, pitch: 3, size: [12, 7], wide: { x: 0, y: 0, w: 0.95, h: 1.6 }, tall: { x: 0, y: 0, w: 1.9, h: 1 } },
-  { form: software, yaw: -38, pitch: 32, size: [6.6, 5.7], wide: { x: 0.4, y: 0, w: 0.56, h: 0.86 }, tall: TOP },
+  { form: software, yaw: -38, pitch: 32, size: [6.6, 5.7], wide: { x: 0.47, y: 0, w: 0.48, h: 0.8 }, tall: TOP },
   { form: crm, yaw: 20, pitch: 10, size: [7, 5.2], wide: { x: -0.47, y: 0.02, w: 0.5, h: 0.86 }, tall: TOP },
-  { form: gearbox, yaw: -34, pitch: 17, size: [6.6, 6.5], wide: { x: 0.4, y: 0, w: 0.58, h: 0.9 }, tall: TOP },
   { form: discovery, yaw: -18, pitch: 8, size: [10, 6], wide: { x: 0, y: 0.26, w: 0.95, h: 0.8 }, tall: { ...TOP, w: 1.2 } },
   { form: sheet, yaw: 0, pitch: 0, size: [8.8, 5.6], wide: { x: 0, y: 0.26, w: 0.86, h: 0.6 }, tall: { ...TOP, y: 0.36 } },
   { form: exploded, yaw: 17, pitch: 6, size: [7.8, 7.6], wide: { x: 0, y: 0.24, w: 0.8, h: 0.68 }, tall: TOP },

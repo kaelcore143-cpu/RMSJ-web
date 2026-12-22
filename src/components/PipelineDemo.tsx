@@ -44,7 +44,7 @@ export function PipelineDemo() {
           {STAGES.map((name, s) => {
             const here = items.filter((i) => i.stage === s)
             return (
-              <div className="pipe-col" key={name} data-over={over === s || undefined} ref={(el) => { cols.current[s] = el }}>
+              <div className="pipe-col" data-rise key={name} data-over={over === s || undefined} ref={(el) => { cols.current[s] = el }}>
                 <div className="pipe-head"><h4>{name}</h4><span>{here.length}</span></div>
                 {here.map((i) => (
                   <motion.button
