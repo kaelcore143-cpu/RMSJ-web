@@ -1,0 +1,79 @@
+:root {
+  --black: #000;
+  --crimson: #b30000;
+  --scarlet: #e62000;
+  --flame: #ff4500;
+  --white: #fff;
+  --dim: #b5aeae;
+  --gutter: clamp(20px, 3.4vw, 64px);
+  --header: 72px;
+  /* Corte en diagonal tomado del borde del ala. */
+  --cut: 18px;
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--black); scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  color: var(--white);
+  font-family: 'Outfit Variable', Outfit, sans-serif;
+  font-size: clamp(17px, 1.15vw, 21px);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4, p, ul, dl, dd { margin: 0; padding: 0; }
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.035em; line-height: 0.95; text-wrap: balance; }
+p { text-wrap: pretty; }
+ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+img, svg, canvas { display: block; }
+::selection { background: var(--flame); color: var(--black); }
+:focus-visible { outline: 3px solid var(--flame); outline-offset: 4px; }
+
+.app { overflow-x: clip; }
+.stage { position: fixed; inset: 0; height: 100lvh; pointer-events: none; }
+main { position: relative; }
+
+.skip { position: fixed; z-index: 60; top: 8px; left: 8px; padding: 12px 18px; background: var(--white); color: var(--black); transform: translateY(-200%); }
+.skip:focus { transform: none; }
+
+/* Alternativa sin WebGL: la gaviota original del archivo de marca. */
+.gull-still { display: none; }
+.no-webgl .gull-still { display: block; position: absolute; z-index: -1; right: 2vw; top: 8vh; width: min(58vw, 84vh); height: auto; }
+
+/* ---- cabecera */
+.header { position: fixed; z-index: 50; inset: 0 0 auto; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+.header > * { pointer-events: auto; }
+.brand { position: relative; z-index: 2; display: flex; align-items: center; height: var(--header); padding: 0 34px 0 calc(var(--gutter) - 10px); background: var(--black); clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); }
+.brand img { width: 52px; height: 52px; }
+.brand span { margin-left: 8px; font-weight: 300; font-size: 21px; letter-spacing: 0.3em; }
+.nav { display: flex; align-items: center; height: var(--header); padding-left: 38px; background: var(--black); clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut) 100%); font-size: 17px; }
+.nav a { position: relative; display: flex; align-items: center; height: 100%; padding: 0 16px; }
+.nav a:not(.nav-cta)::after { content: ''; position: absolute; left: 16px; right: 16px; bottom: 20px; height: 2px; background: var(--flame); transform: scaleX(0); transform-origin: right; transition: transform 0.45s var(--out); }
+.nav a:hover::after { transform: scaleX(1); transform-origin: left; }
+.nav .nav-cta { margin-left: 14px; padding: 0 var(--gutter) 0 36px; background: var(--scarlet); font-weight: 500; clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%); transition: background 0.25s, color 0.25s; }
+.nav .nav-cta:hover { background: var(--white); color: var(--black); }
+.burger { display: none; position: relative; z-index: 2; width: var(--header); height: var(--header); place-items: center; background: var(--black); clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut) 100%); }
+.menu { position: fixed; inset: 0; height: 100dvh; display: flex; flex-direction: column; justify-content: flex-end; padding: var(--gutter); background: var(--scarlet); }
+.menu a { font-size: clamp(44px, 14vw, 84px); font-weight: 600; letter-spacing: -0.035em; line-height: 1.12; }
+
+@media (max-width: 820px) {
+  :root { --header: 64px; }
+  .nav { display: none; }
+  .burger { display: grid; }
+}
+
+/* ---- botones */
+.btn { display: inline-flex; align-items: center; min-height: 56px; padding: 0 38px 0 26px; background: var(--scarlet); font-weight: 500; clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); transition: background 0.25s, color 0.25s, clip-path 0.45s var(--out); }
+.btn:hover { background: var(--white); color: var(--black); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+.btn-down { display: inline-flex; align-items: center; gap: 10px; min-height: 56px; }
+.btn-down svg { transition: transform 0.45s var(--out); }
+.btn-down:hover svg { transform: translateY(6px); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; }
+}
